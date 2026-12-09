@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout('Inscription · Collection VHS', '', ~{::section}, false)}">
+<section class="auth-card">
+    <h1>Créer un compte</h1>
+    <form method="post" th:action="@{/Account/Register}" th:object="${registration}">
+        <ul class="validation-summary" role="alert" th:if="${#fields.hasAnyErrors()}">
+            <li th:each="error : ${#fields.allErrors()}" th:text="${error}"></li>
+        </ul>
+        <label for="name">Nom</label>
+        <input th:field="*{name}" autocomplete="name" maxlength="100" required>
+        <label for="email">Adresse e-mail</label>
+        <input th:field="*{email}" type="email" autocomplete="email" maxlength="254" required>
+        <label for="password">Mot de passe</label>
+        <input id="password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
+        <p class="muted">Au moins 12 caractères, avec une minuscule, une majuscule, un chiffre et un symbole.</p>
+        <label for="confirmation">Confirmer le mot de passe</label>
+        <input id="confirmation" name="confirmation" type="password" autocomplete="new-password" required>
+        <button class="button button-full" type="submit">S’inscrire</button>
+    </form>
+</section>
+</html>

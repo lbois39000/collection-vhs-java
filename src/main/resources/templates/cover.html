@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout('Collection VHS', 'landing-page', ~{::section}, true)}">
+<section class="landing">
+    <div class="landing-copy">
+        <p class="section-label">VIDÉOTHÈQUE</p>
+        <h1>Collection<br>VHS</h1>
+        <p class="landing-description">
+            <span th:text="|${filmCount} titres classés par catégorie|"></span><br>
+            Avec les distributions et les réalisations
+        </p>
+        <div class="landing-actions"><a class="button" th:href="@{/Page2}">Suivant</a></div>
+    </div>
+    <div class="poster-gallery" aria-label="Affiches de films de la collection">
+        <img th:src="@{/api/images/Titanic.jpg}" alt="Titanic">
+        <img th:src="@{/api/images/La_haine.jpg}" alt="La Haine">
+        <img th:src="@{/api/images/Indiana_Jones_et_la_Derniere_Croisade.jpg}" alt="Indiana Jones et la Dernière Croisade">
+        <img th:src="@{/api/images/Scream.jpg}" alt="Scream">
+        <img th:src="@{/api/images/Star_Wars_La_Guerre_des_etoiles.jpg}" alt="Star Wars, La Guerre des étoiles">
+        <img th:src="@{/api/images/Un_poisson_nomme_Wanda.jpg}" alt="Un poisson nommé Wanda">
+    </div>
+</section>
+</html>

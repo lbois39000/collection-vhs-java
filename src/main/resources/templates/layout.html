@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:fragment="layout(title, theme, content, member)">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title}">Collection VHS</title>
+    <link rel="stylesheet" th:href="@{/css/site.css}">
+</head>
+<body th:class="${theme}">
+<header class="site-header">
+    <a class="brand" th:href="@{/}">Collection VHS</a>
+    <nav aria-label="Compte">
+        <a th:unless="${member}" th:href="@{/Account/Login}">Connexion</a>
+        <a th:unless="${member}" th:href="@{/Account/Register}">Inscription</a>
+        <a th:if="${member}" th:href="@{/Page1}">Catalogue</a>
+        <form th:if="${member}" method="post" th:action="@{/Account/Logout}">
+            <button type="submit" class="nav-button">Déconnexion</button>
+        </form>
+    </nav>
+</header>
+<main class="page-content" th:insert="${content}"></main>
+</body>
+</html>

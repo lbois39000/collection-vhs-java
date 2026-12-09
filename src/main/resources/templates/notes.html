@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout('Notes · Collection VHS', 'catalogue-page', ~{::section}, true)}">
+<section class="catalogue catalogue-notes">
+    <h1>Notes sur le catalogue</h1>
+    <div class="catalogue-notes">
+        <h2>Les prix</h2>
+        <p>Les prix proviennent du classeur. Une cellule vide est indiquée « Prix non renseigné ». Le prix de Germinal est à confirmer.</p>
+        <h2>Les coffrets et les exemplaires</h2>
+        <p>Chaque fiche reprend une ligne du catalogue. Les coffrets gardent leur prix de lot. Les deux exemplaires de Pédale douce figurent séparément.</p>
+        <h2>Les affiches</h2>
+        <p>Certaines miniatures illustrent une autre édition de la même œuvre. Les sources et les précisions sur les jaquettes figurent dans les notes des diapositives.</p>
+    </div>
+    <nav class="page-navigation" aria-label="Diapositives">
+        <a class="button button-secondary" th:href="@{/{route}(route=${'Page' + (slide.page - 1)})}">Précédente</a>
+        <a class="button button-secondary" th:href="@{/Page1}">Retour à la couverture</a>
+    </nav>
+</section>
+</html>

@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout('Collection VHS', '', ~{::section}, ${member})}">
+<section class="hero">
+    <p class="eyebrow">Vidéothèque</p>
+    <h1>Collection VHS</h1>
+    <p class="hero-copy">Découvre les cassettes de la collection, leurs affiches et leurs prix.</p>
+    <div class="hero-actions">
+        <a class="button" th:href="@{/Page1}">Voir le catalogue</a>
+    </div>
+</section>
+</html>

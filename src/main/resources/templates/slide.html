@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout(${slide.category.name}, 'catalogue-page', ~{::section}, true)}">
+<section class="catalogue catalogue-slide">
+    <header class="catalogue-header"><h1 th:text="${slide.category.name}"></h1></header>
+    <div class="film-grid">
+        <article class="film-card" th:each="film : ${slide.films}">
+            <div class="film-artwork">
+                <img th:if="${film.poster}" th:src="@{/api/images/{filename}(filename=${film.poster})}"
+                     th:alt="|Affiche de ${film.title}|" loading="lazy">
+                <div th:unless="${film.poster}" class="film-artwork-placeholder"
+                     role="img" aria-label="Affiche non disponible">VHS</div>
+            </div>
+            <div class="film-information">
+                <p class="film-meta">
+                    <span th:if="${film.releaseYear}" th:text="${film.releaseYear}"></span>
+                    <span th:text="${film.price == null ? 'Prix non renseigné' : #numbers.formatDecimal(film.price, 1, 2, 'COMMA') + ' €'}"></span>
+                </p>
+                <h2 class="film-title" th:text="${film.title}"></h2>
+                <p class="film-director" th:text="|Réalisation  ${film.director ?: 'Non renseigné'}|"></p>
+                <p class="film-cast" th:text="|Avec  ${film.castMembers ?: 'Non renseigné'}|"></p>
+            </div>
+        </article>
+    </div>
+    <p class="catalogue-slide-count" th:text="|${slide.firstItem}–${slide.lastItem} / ${slide.category.filmCount}|"></p>
+    <nav class="page-navigation" aria-label="Diapositives">
+        <a class="button button-secondary" th:href="@{/{route}(route=${'Page' + (slide.page - 1)})}">Précédente</a>
+        <span th:text="|Page ${slide.page} sur ${slide.totalPages}|"></span>
+        <a class="button button-secondary" th:href="@{/{route}(route=${'Page' + (slide.page + 1)})}">Suivante</a>
+    </nav>
+</section>
+</html>
