@@ -1,0 +1,131 @@
+name: CI/CD Collection VHS Java
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Compiler, tester et empaqueter
+        run: mvn --batch-mode --no-transfer-progress verify
+      - name: Préparer le JAR
+        run: |
+          mkdir -p dist
+          jars=(target/collection-vhs-java-*.jar)
+          test "${#jars[@]}" -eq 1
+          cp -- "${jars[0]}" dist/collection-vhs-java.jar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: collection-vhs-java
+          path: dist/collection-vhs-java.jar
+          if-no-files-found: error
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 10
+    concurrency:
+      group: collection-vhs-java-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: collection-vhs-java
+          path: dist
+      - name: Déployer sur Hetzner et vérifier le service
+        env:
+          VM_HOST: ${{ vars.HETZNER_VM_HOST }}
+          VM_USER: ${{ vars.HETZNER_VM_USER }}
+          VM_PORT: ${{ vars.HETZNER_VM_PORT || '22' }}
+          SSH_KEY: ${{ secrets.HETZNER_VM_SSH_KEY }}
+          KNOWN_HOSTS: ${{ vars.HETZNER_VM_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          : "${VM_HOST:?Configurer HETZNER_VM_HOST}"
+          : "${VM_USER:?Configurer HETZNER_VM_USER}"
+          : "${SSH_KEY:?Configurer HETZNER_VM_SSH_KEY}"
+          : "${KNOWN_HOSTS:?Configurer HETZNER_VM_KNOWN_HOSTS}"
+          umask 077
+          ssh_dir=$(mktemp -d "$RUNNER_TEMP/collection-vhs-ssh.XXXXXX")
+          trap 'rm -rf -- "$ssh_dir"' EXIT
+          printf '%s\n' "$SSH_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          ssh_options=(-i "$ssh_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes
+            -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$ssh_dir/known_hosts"
+            -o ConnectTimeout=15)
+          target="$VM_USER@$VM_HOST"
+          release="/www/data/collection-vhs-java/releases/$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          ssh "${ssh_options[@]}" -p "$VM_PORT" -- "$target" "mkdir -- '$release'"
+          scp "${ssh_options[@]}" -P "$VM_PORT" -- dist/collection-vhs-java.jar "$target:$release/collection-vhs-java.jar"
+          checksum=$(sha256sum dist/collection-vhs-java.jar | cut -d ' ' -f 1)
+          ssh "${ssh_options[@]}" -p "$VM_PORT" -- "$target" "bash -s -- '$release' '$checksum'" <<'REMOTE'
+          set -euo pipefail
+
+          release="$1"
+          checksum="$2"
+          app=/www/data/collection-vhs-java
+          current="$app/current"
+          service=collection-vhs-java.service
+          jar="$release/collection-vhs-java.jar"
+
+          printf '%s  %s\n' "$checksum" "$jar" | sha256sum --check
+          chmod 0644 "$jar"
+          if [[ -e "$current" && ! -L "$current" ]]; then
+            echo "$current doit être un lien symbolique." >&2
+            exit 1
+          fi
+          previous=$(readlink -e -- "$current" || true)
+          staging=$(mktemp -d "$app/.activate.XXXXXX")
+          trap 'rm -rf -- "$staging"' EXIT
+
+          activate() {
+            ln -s -- "$1" "$staging/current" && mv -Tf -- "$staging/current" "$current"
+          }
+
+          healthy() {
+            local status
+            for attempt in {1..20}; do
+              if status=$(curl --silent --max-time 2 --output /dev/null --write-out '%{http_code}' \
+                http://127.0.0.1:8080/health) && [[ "$status" == 200 ]]; then
+                return 0
+              fi
+              sleep 2
+            done
+            return 1
+          }
+
+          activate "$release"
+          if sudo -n systemctl restart "$service" && healthy; then
+            echo "Version active et vérifiée : $release"
+            exit 0
+          fi
+
+          if [[ -n "$previous" ]]; then
+            echo "Déploiement en échec. Restauration de $previous." >&2
+            if ! activate "$previous" || ! sudo -n systemctl restart "$service" || ! healthy; then
+              echo "La restauration n’a pas pu être confirmée." >&2
+            fi
+          else
+            sudo -n systemctl stop "$service" || true
+            rm -- "$current"
+          fi
+          exit 1
+          REMOTE
+
